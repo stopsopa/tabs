@@ -68,6 +68,57 @@ test.describe("index.html - mouse", () => {
     await expectActive(root, 2);
   });
 
+  test("<a>, <span> and <button> all work as tab buttons and look the same; <a> doesn't navigate", async ({ page }) => {
+    await open(page);
+
+    const url = page.url();
+
+    const root = page.locator("[data-vanilla-tabs]").first();
+
+    const { buttons } = parts(root);
+
+    const link = root.locator(':scope > [data-buttons] > a[href="javascript:;"]');
+
+    await expect(link).toHaveAttribute("role", "tab");
+
+    await link.click();
+
+    await expect(link).toHaveClass(/active/);
+
+    expect(page.url()).toBe(url);
+
+    // keyboard on a link: Enter opens the focused one
+    await buttons.nth(0).click();
+
+    await link.focus();
+
+    await page.keyboard.press("Enter");
+
+    await expect(link).toHaveClass(/active/);
+
+    expect(page.url()).toBe(url);
+
+    // the same look whatever the tag is (inactive ones compared)
+    await buttons.nth(0).click();
+
+    const look = (locator: Locator) =>
+      locator.evaluate((el) => {
+        const s = getComputedStyle(el);
+
+        return [s.color, s.textDecorationLine, s.fontSize, s.fontFamily, s.padding, s.borderBottomWidth, s.height].join(
+          "|",
+        );
+      });
+
+    const guard = parts(page.locator("#guard-demo")).buttons;
+
+    await page.mouse.move(0, 0);
+
+    expect(await look(link)).toBe(await look(guard.nth(1)));
+
+    expect(await look(guard.nth(2))).toBe(await look(guard.nth(1)));
+  });
+
   test("events: every time, only once, previousIndex", async ({ page }) => {
     await open(page);
 
@@ -104,9 +155,9 @@ test.describe("index.html - mouse", () => {
   test("tabs created later work without any call, tabs added to existing ones too", async ({ page }) => {
     await open(page);
 
-    await page.locator("body > button.create").click();
+    await page.locator("#created > button.create").click();
 
-    const created = page.locator("body > .spacer > [data-vanilla-tabs]").last();
+    const created = page.locator("#created > .spacer > [data-vanilla-tabs]").last();
 
     await expectActive(created, 1);
 
@@ -490,6 +541,84 @@ test.describe("index.html - overflow arrows", () => {
     await expect(buttons).toHaveCount(4);
 
     await expectActive(root, 0);
+  });
+
+  test("the row of buttons moves with animation: arrows, keyboard, api; can be switched off", async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 700 });
+
+    await open(page);
+
+    /**
+     * Runs given action in the page and returns every different scroll position seen in the following frames
+     */
+    const positions = (action: "next" | "prev" | "api" | "key") =>
+      page.evaluate(
+        (action) =>
+          new Promise<number[]>((resolve) => {
+            const root = document.querySelector<HTMLElement>("#overflow-demo")!;
+
+            const row = root.querySelector<HTMLElement>(":scope > [data-buttons]")!;
+
+            const seen = [Math.round(row.scrollLeft)];
+
+            if (action === "api") {
+              window.vanillaTabs.activeByIndex(root, 9);
+            } else if (action === "key") {
+              const active = row.querySelector<HTMLElement>(":scope > .active")!;
+
+              active.focus();
+
+              active.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true }));
+            } else {
+              root.querySelector<HTMLElement>(`:scope > [data-vanilla-tabs-nav="${action}"]`)!.click();
+            }
+
+            const start = performance.now();
+
+            (function frame() {
+              const value = Math.round(row.scrollLeft);
+
+              if (value !== seen[seen.length - 1]) {
+                seen.push(value);
+              }
+
+              if (performance.now() - start < 700) {
+                requestAnimationFrame(frame);
+              } else {
+                resolve(seen);
+              }
+            })();
+          }),
+        action,
+      );
+
+    const expectAnimated = (seen: number[], direction: 1 | -1) => {
+      // many steps, all in one direction
+      expect(seen.length).toBeGreaterThan(5);
+
+      seen.slice(1).forEach((value, i) => expect(Math.sign(value - seen[i]), seen.join(" ")).toBe(direction));
+    };
+
+    const next = await positions("next");
+
+    expect(next[0]).toBe(0);
+
+    expectAnimated(next, 1);
+
+    expectAnimated(await positions("prev"), -1);
+
+    expectAnimated(await positions("api"), 1);
+
+    await expectActive(page.locator("#overflow-demo"), 9);
+
+    expectAnimated(await positions("key"), -1);
+
+    await expectActive(page.locator("#overflow-demo"), 0);
+
+    // switched off: one step
+    await page.addStyleTag({ content: "[data-vanilla-tabs] { --vanilla-tabs-scroll-duration: 0ms; }" });
+
+    expect((await positions("next")).length).toBe(2);
   });
 
   test("removing buttons hides the arrows (watch mode)", async ({ page }) => {

@@ -4,7 +4,7 @@
  * @ver 0.2 - 2024-12-12 - refactoring the idea to vanilla js
  * @ver 0.3 - 2026-11-18 - transparent by default, colors via css variables/attributes, overflow navigation
  * @ver 0.4 - 2026-11-27 - visible keyboard focus, <button> can be used as a tab button
- * @ver 0.5 - 2026-12-02 - colors resolved in one place
+ * @ver 0.5 - 2026-12-02 - colors resolved in one place, animated scrolling of the row of buttons (--vanilla-tabs-scroll-duration)
  * @homepage https://github.com/stopsopa/tabs
  * @demo https://stopsopa.github.io/tabs/
  *
@@ -46,6 +46,8 @@
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
+  /* the scripts animate every move of the row themselves (--vanilla-tabs-scroll-duration, default 300ms, 0ms = off) */
+  scroll-behavior: auto;
 }
 [data-vanilla-tabs] > [data-buttons]::-webkit-scrollbar {
   display: none;

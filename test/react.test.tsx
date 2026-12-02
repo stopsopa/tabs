@@ -481,19 +481,22 @@ describe("overflow arrows", () => {
 
     const { container } = render(three({ onChange }));
 
-    const scrollBy = vi.fn();
+    // the animation is covered by test/vanilla.test.ts (the same code) and e2e - here: straight to the target
+    vi.stubGlobal("requestAnimationFrame", undefined);
 
-    (container.querySelector("[data-buttons]") as HTMLElement).scrollBy = scrollBy;
+    const set = vi.spyOn(HTMLElement.prototype, "scrollLeft", "set").mockImplementation(() => {});
 
     const { prev, next } = arrows(container);
 
     fireEvent.click(next);
 
-    expect(scrollBy).toHaveBeenLastCalledWith({ left: 140, behavior: "smooth" });
+    expect(set).toHaveBeenLastCalledWith(240);
 
     fireEvent.click(prev);
 
-    expect(scrollBy).toHaveBeenLastCalledWith({ left: -140, behavior: "smooth" });
+    expect(set).toHaveBeenLastCalledWith(0);
+
+    vi.unstubAllGlobals();
 
     expect(onChange).not.toHaveBeenCalled();
 

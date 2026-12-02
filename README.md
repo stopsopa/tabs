@@ -85,7 +85,7 @@ import them and call `vanillaTabs.autoenable()` - step by step in [Vanilla libra
   <div data-buttons>
     <span>first</span>
     <span class="active">second</span>
-    <button type="button">third</button>
+    <a href="javascript:;">third</a>
   </div>
   <div data-tabs>
     <div>content of first</div>
@@ -96,7 +96,7 @@ import them and call `vanillaTabs.autoenable()` - step by step in [Vanilla libra
 ```
 
 - `[data-buttons]` and `[data-tabs]` have to be direct children of `[data-vanilla-tabs]`.
-- Buttons are direct children of `[data-buttons]` (`<span>`, `<button type="button">`, `<a>`...), panels are direct `<div>` children of `[data-tabs]`.
+- Buttons are direct children of `[data-buttons]`: `<span>`, `<a href="javascript:;">`, `<button type="button">` - any of them, also mixed (a click on `<a>` never navigates). Panels are direct `<div>` children of `[data-tabs]`.
   They are matched by position, so there has to be the same number of both (otherwise the element is skipped with a warning in the console).
 - `class="active"` on a button picks the initially open tab. Without it the first one is open.
 - Buttons can contain other elements (icons, `<b>`...).
@@ -198,6 +198,9 @@ Both throw when the index is out of range / the button doesn't belong to the ele
 
 Prev/next arrows show up automatically when buttons don't fit. If you add/remove buttons manually
 and you don't use watch mode, call `vanillaTabs.updateOverflow(element)` afterwards.
+
+Every move of the row (arrows, following the tab opened by keyboard or from code) is animated. Duration is a css
+variable: `[data-vanilla-tabs] { --vanilla-tabs-scroll-duration: 300ms; }` (the default), `0ms` switches it off.
 
 ### 7. Keyboard and accessibility
 

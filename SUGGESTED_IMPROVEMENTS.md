@@ -31,8 +31,8 @@ Both versions now follow the [WAI-ARIA tabs pattern](https://www.w3.org/WAI/ARIA
   <kbd>Home</kbd>, <kbd>End</kbd> open the tab and move focus, <kbd>Enter</kbd> / <kbd>Space</kbd> open the focused one;
 - css: `outline: 0` is gone, `:focus-visible` draws an outline in the color of the lines (not shown after a mouse click);
 - prev/next arrows have `tabindex="-1"`: the row follows the focused tab on its own;
-- `<a href="javascript:;">` was removed from the demo, README and SKILL.md in favour of `<span>` / `<button type="button">`;
-  the css resets button styles so a `<button>` looks like the other tab buttons.
+- tab buttons can be `<span>`, `<a href="javascript:;">` or `<button type="button">` - all three are used in the demo
+  and tested; the css resets button styles so a `<button>` looks like the others, a click on `<a>` never navigates.
 
 Tests: "accessibility" and "bind() - keyboard" in `test/vanilla.test.ts`, "keyboard" in `test/react.test.tsx`,
 "keyboard" groups in both e2e specs (including the Tab key order and visibility of the focus outline).
@@ -85,7 +85,7 @@ Tests: "accessibility" and "bind() - keyboard" in `test/vanilla.test.ts`, "keybo
 | `test/generated.test.ts` | -      | 8 - the generated classic script: query string, body class, `<head>` |
 | `test/react.test.tsx`    | 25     | 39                                                                   |
 | `test/demo.test.tsx`     | -      | 5 - examples of the React demo render and survive clicking           |
-| `e2e/vanilla.spec.ts`    | -      | 21 - mouse, keyboard, api, overflow, colors, three ways of loading   |
+| `e2e/vanilla.spec.ts`    | -      | 22 - mouse, keyboard, api, overflow, colors, three ways of loading   |
 | `e2e/react.spec.ts`      | -      | 13 - every example of the React demo                                 |
 
 ## 8. Deliberately left as it is

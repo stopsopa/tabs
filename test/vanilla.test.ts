@@ -362,7 +362,7 @@ describe("bind() - mouse", () => {
     expect(index()).toBe(0);
   });
 
-  it("arrows scroll the row of buttons by 70% of its width and don't switch tabs", () => {
+  it("arrows scroll the row of buttons by 70% of its width, animated, and don't switch tabs", () => {
     document.body.innerHTML = html;
 
     vanillaTabs.bind();
@@ -371,22 +371,94 @@ describe("bind() - mouse", () => {
 
     const row = root().querySelector<HTMLElement>(":scope > [data-buttons]")!;
 
-    const scrollBy = vi.fn();
+    // jsdom has no layout: 600px of buttons in a row 200px wide, scroll position kept here
+    let scrollLeft = 0;
 
-    row.scrollBy = scrollBy;
+    const positions: number[] = [];
+
+    vi.spyOn(row, "scrollWidth", "get").mockReturnValue(600);
 
     vi.spyOn(row, "clientWidth", "get").mockReturnValue(200);
 
-    ["next", "prev"].forEach((direction) => {
+    vi.spyOn(row, "scrollLeft", "get").mockImplementation(() => scrollLeft);
+
+    vi.spyOn(row, "scrollLeft", "set").mockImplementation((value) => {
+      scrollLeft = value;
+
+      positions.push(Math.round(value));
+    });
+
+    // frames run by hand
+    let frame: FrameRequestCallback | undefined;
+
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      frame = callback;
+
+      return 1;
+    });
+
+    vi.stubGlobal("cancelAnimationFrame", () => {
+      frame = undefined;
+    });
+
+    const run = (times: number[]) =>
+      times.forEach((time) => {
+        const callback = frame!;
+
+        frame = undefined;
+
+        callback(time);
+      });
+
+    const press = (direction: string) => {
       const nav = root().querySelector<HTMLButtonElement>(`:scope > [data-vanilla-tabs-nav="${direction}"]`)!;
 
-      // jsdom has no layout, so both are disabled (nothing to scroll) and disabled buttons don't click
+      // without layout both are disabled (nothing to scroll) and disabled buttons don't click
       nav.disabled = false;
 
       nav.click();
-    });
+    };
 
-    expect(scrollBy.mock.calls.map(([arg]) => arg.left)).toEqual([140, -140]);
+    press("next");
+
+    // nothing moves before the first frame, then it goes there step by step: 300ms by default
+    expect(positions).toEqual([]);
+
+    run([1000, 1150, 1300]);
+
+    expect(positions).toEqual([0, 70, 140]);
+
+    expect(frame).toBeUndefined();
+
+    // pressed again during the animation: continues from where it was going to
+    press("next");
+
+    run([2000, 2150]);
+
+    press("next");
+
+    run([3000, 3300]);
+
+    expect(scrollLeft).toBe(400);
+
+    press("prev");
+
+    run([4000, 4300]);
+
+    expect(scrollLeft).toBe(260);
+
+    // --vanilla-tabs-scroll-duration: 0ms = no animation
+    root().style.setProperty("--vanilla-tabs-scroll-duration", "0ms");
+
+    row.style.setProperty("--vanilla-tabs-scroll-duration", "0ms");
+
+    press("prev");
+
+    expect(scrollLeft).toBe(120);
+
+    expect(frame).toBeUndefined();
+
+    vi.unstubAllGlobals();
 
     expect(index()).toBe(1);
   });

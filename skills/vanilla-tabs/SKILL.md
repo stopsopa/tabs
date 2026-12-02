@@ -96,7 +96,7 @@ Older setups (classic script; it can be anywhere, also in `<head>`):
   <div data-buttons>
     <span>first</span>
     <span class="active">second</span>
-    <button type="button">third</button>
+    <a href="javascript:;">third</a>
   </div>
   <div data-tabs>
     <div>content of first</div>
@@ -109,8 +109,8 @@ Older setups (classic script; it can be anywhere, also in `<head>`):
 Rules:
 
 - `[data-buttons]` and `[data-tabs]` must be **direct children** of `[data-vanilla-tabs]`.
-- Buttons are the direct children of `[data-buttons]`: `<span>` or `<button type="button">` (an `<a href>` works too, its
-  navigation is prevented; never use `href="javascript:..."`). Panels are the direct `<div>` children of `[data-tabs]`.
+- Buttons are the direct children of `[data-buttons]`: `<span>`, `<a href="javascript:;">` or `<button type="button">`,
+  all equally fine (a click on `<a>` never navigates). Panels are the direct `<div>` children of `[data-tabs]`.
   They are matched **by position**, so the counts must be equal - otherwise the element is skipped with a console warning.
 - Put `class="active"` on one button to choose the initially open tab. Without it the first one opens.
   Do not add `active` to the panels - the library does it.
@@ -123,7 +123,8 @@ Rules:
 ## 3. Colors
 
 Leave the colors alone: by default tabs have no color of their own (transparent, the page shows through) and that is what
-you generate. Set a color only when the user explicitly asks for one, with these variables (never with own CSS rules):
+you generate. Set a color only when the user explicitly asks change. Pay attention if change should be global or for given instance.
+Normally assume request is to change globally.
 
 | variable                          | default       | what                                        |
 | --------------------------------- | ------------- | ------------------------------------------- |
@@ -147,6 +148,8 @@ you generate. Set a color only when the user explicitly asks for one, with these
 ```
 
 ## 4. More tabs than fit
+
+The variables are inherited, so nested tabs get the colors of the outer one unless they set their own.
 
 Nothing to do: when buttons do not fit in the available width, prev/next arrows appear and the
 row of buttons scrolls. This is re-checked on resize and when buttons are added or removed.
