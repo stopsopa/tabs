@@ -122,15 +122,16 @@ Rules:
 
 ## 3. Colors
 
-Transparent by default (the page background shows through). Two CSS variables:
+Leave the colors alone: by default tabs have no color of their own (transparent, the page shows through) and that is what
+you generate. Set a color only when the user explicitly asks for one, with these variables (never with own CSS rules):
 
-| variable                          | default       | what                             |
-| --------------------------------- | ------------- | -------------------------------- |
-| `--vanilla-tabs-background-color` | `transparent` | active button + panel background |
-| `--vanilla-tabs-lines-color`      | `#565656`     | borders, button text, arrows     |
+| variable                          | default       | what                                        |
+| --------------------------------- | ------------- | ------------------------------------------- |
+| `--vanilla-tabs-background-color` | `transparent` | active button + its panel, always one color |
+| `--vanilla-tabs-lines-color`      | `#565656`     | borders, button text, arrows                |
 
 ```html
-<!-- all instances -->
+<!-- all instances, once -->
 <style>
   [data-vanilla-tabs] {
     --vanilla-tabs-background-color: white;
@@ -138,14 +139,12 @@ Transparent by default (the page background shows through). Two CSS variables:
   }
 </style>
 
-<!-- one instance: style -->
+<!-- one instance (wins over the global one): style -->
 <div data-vanilla-tabs style="--vanilla-tabs-background-color: white">...</div>
 
 <!-- one instance: attributes (copied to the variables by JS) -->
 <div data-vanilla-tabs data-background-color="white" data-lines-color="navy">...</div>
 ```
-
-The variables are inherited, so nested tabs get the colors of the outer one unless they set their own.
 
 ## 4. More tabs than fit
 

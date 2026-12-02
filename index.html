@@ -12,8 +12,34 @@
       .spacer {
         padding-top: 30px;
       }
+      /* demo on the left (most of the space), editor with its css on the right; one column when narrow */
+      .live {
+        display: flex;
+        gap: 16px;
+        align-items: flex-start;
+      }
+      .live > :first-child {
+        flex: 1 1 0;
+        min-width: 0;
+      }
+      .live > aside {
+        flex: 0 0 34%;
+        min-width: 0;
+      }
+      .live > aside > p {
+        margin: 0 0 10px 0;
+      }
+      @media (max-width: 700px) {
+        .live {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        .live > :first-child,
+        .live > aside {
+          flex: none;
+        }
+      }
       body {
-        background-color: antiquewhite;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
       }
       @media print {
@@ -128,37 +154,63 @@
       </div>
     </div>
 
-    <button class="create">create</button>
-
-    <div class="spacer">
+    <div class="spacer" id="colors">
+      <h3>Colors</h3>
       <p>
-        Colors: transparent by default. Set for all instances with css
-        <code>[data-vanilla-tabs] { --vanilla-tabs-background-color: white; }</code>
-        or for single one with <code>style="--vanilla-tabs-background-color: white"</code> or attributes
-        <code>data-background-color="white" data-lines-color="navy"</code>
+        Tabs have no color of their own: by default they are transparent and show whatever is behind them. Two css
+        variables change that: <code>--vanilla-tabs-background-color</code> colors the active button together with its
+        panel, <code>--vanilla-tabs-lines-color</code> (default <code>#565656</code>) borders, text of the buttons and
+        arrows. Each can be set once for all tabs and for single instance - the instance wins:
       </p>
-      <div data-vanilla-tabs data-background-color="white" data-lines-color="navy">
-        <div data-buttons>
-          <span>via attributes</span>
-          <span>second</span>
-        </div>
-        <div data-tabs>
-          <div>data-background-color="white" data-lines-color="navy"</div>
-          <div>second</div>
-        </div>
-      </div>
-    </div>
+      <ace-editor lang="html" readonly>
+        <script type="ace">
+          <style>
+            /* all tabs */
+            [data-vanilla-tabs] {
+              --vanilla-tabs-background-color: white;
+              --vanilla-tabs-lines-color: #565656;
+            }
+          </style>
 
-    <div class="spacer">
-      <div data-vanilla-tabs style="--vanilla-tabs-background-color: #d9f2d9">
-        <div data-buttons>
-          <span>via style</span>
-          <span>second</span>
+          <!-- single instance -->
+          <div data-vanilla-tabs style="--vanilla-tabs-background-color: #d9f2d9; --vanilla-tabs-lines-color: navy">...</div>
+          <!-- the same through attributes (copied to the variables by js) -->
+          <div data-vanilla-tabs data-background-color="#d9f2d9" data-lines-color="navy">...</div>
+        </script>
+      </ace-editor>
+      <p>
+        Try it: nothing is set at the start. Background of the page, both variables for all tabs, for the tabs below
+        (<code>#color-demo</code>) and for the tabs nested in each of them are independent and each can be unset
+        separately. The editor on the right always has the css of what is set (it is the stylesheet this demo applies).
+        An instance without its own color uses the global one; when there is no global one either, nested tabs follow
+        the instance they are in.
+      </p>
+      <div class="live">
+        <div id="color-left">
+          <div id="color-controls"></div>
+          <div data-vanilla-tabs id="color-demo">
+            <div data-buttons></div>
+            <div data-tabs></div>
+          </div>
+          <p>
+            <label>
+              number of tabs
+              <input
+                type="range"
+                id="color-count"
+                min="0"
+                max="100"
+                value="10"
+                style="width: 60%; vertical-align: middle"
+              />
+            </label>
+            <output id="color-count-value" for="color-count">10</output>
+          </p>
         </div>
-        <div data-tabs>
-          <div>style="--vanilla-tabs-background-color: #d9f2d9"</div>
-          <div>second</div>
-        </div>
+        <aside>
+          <p>css of the colors set on the left:</p>
+          <ace-editor id="color-css" lang="css" readonly min-height-lines="12"></ace-editor>
+        </aside>
       </div>
     </div>
 
@@ -302,7 +354,7 @@
         <button type="button" class="go" data-index="1">activeByIndex(el, 1)</button>
         <button type="button" class="go" data-index="2">activeByIndex(el, 2)</button>
       </p>
-      <div data-vanilla-tabs id="guard-demo" data-background-color="white">
+      <div data-vanilla-tabs id="guard-demo">
         <div data-buttons>
           <span>form</span>
           <span>preview</span>
@@ -317,7 +369,10 @@
     </div>
 
     <div class="spacer">
-      <p>More tabs than fit - arrows appear:</p>
+      <p>
+        More tabs than fit - arrows appear. Move the slider under the tabs to add or remove them: the arrows show up as
+        soon as the buttons don't fit and go away when they fit again.
+      </p>
       <div data-vanilla-tabs id="overflow-demo">
         <div data-buttons>
           <span>tab number 1</span>
@@ -330,26 +385,6 @@
           <span>tab number 8</span>
           <span>tab number 9</span>
           <span>tab number 10</span>
-          <span>tab number 11</span>
-          <span>tab number 12</span>
-          <span>tab number 13</span>
-          <span>tab number 14</span>
-          <span>tab number 15</span>
-          <span>tab number 16</span>
-          <span>tab number 17</span>
-          <span>tab number 18</span>
-          <span>tab number 19</span>
-          <span>tab number 20</span>
-          <span>tab number 21</span>
-          <span>tab number 22</span>
-          <span>tab number 23</span>
-          <span>tab number 24</span>
-          <span>tab number 25</span>
-          <span>tab number 26</span>
-          <span>tab number 27</span>
-          <span>tab number 28</span>
-          <span>tab number 29</span>
-          <span>tab number 30</span>
         </div>
         <div data-tabs>
           <div>content 1</div>
@@ -362,28 +397,31 @@
           <div>content 8</div>
           <div>content 9</div>
           <div>content 10</div>
-          <div>content 11</div>
-          <div>content 12</div>
-          <div>content 13</div>
-          <div>content 14</div>
-          <div>content 15</div>
-          <div>content 16</div>
-          <div>content 17</div>
-          <div>content 18</div>
-          <div>content 19</div>
-          <div>content 20</div>
-          <div>content 21</div>
-          <div>content 22</div>
-          <div>content 23</div>
-          <div>content 24</div>
-          <div>content 25</div>
-          <div>content 26</div>
-          <div>content 27</div>
-          <div>content 28</div>
-          <div>content 29</div>
-          <div>content 30</div>
         </div>
       </div>
+      <p>
+        <label>
+          number of tabs
+          <input
+            type="range"
+            id="overflow-count"
+            min="0"
+            max="60"
+            value="10"
+            style="width: 60%; vertical-align: middle"
+          />
+        </label>
+        <output id="overflow-count-value" for="overflow-count">10</output>
+      </p>
+    </div>
+
+    <div class="spacer" id="created">
+      <h3>Tabs created later</h3>
+      <p>
+        Every press adds a new instance of tabs right below the button. Nothing has to be called for them: in the
+        autoenable mode the library notices new elements itself.
+      </p>
+      <button class="create">create</button>
     </div>
 
     <script>
@@ -415,6 +453,234 @@
     <script src="skills/vanilla-tabs/vanilla-tabs.js?vanilla-tabs-autoenable"></script>
 
     <script>
+      {
+        // overflow demo: the slider adds / removes tabs at the end, the library (watch mode) does the rest
+        const root = document.querySelector("#overflow-demo");
+
+        const buttons = root.querySelector(":scope > [data-buttons]");
+
+        const tabs = root.querySelector(":scope > [data-tabs]");
+
+        const output = document.querySelector("#overflow-count-value");
+
+        function range(element, event, onLoad = true) {
+          function hc() {
+            event(parseInt(element.value, 10));
+          }
+
+          element.addEventListener("change", hc);
+
+          element.addEventListener("input", hc);
+
+          // also once at the start: browsers restore the position of the slider after reload
+          if (onLoad) {
+            hc();
+          }
+        }
+
+        range(document.querySelector("#overflow-count"), (count) => {
+          while (buttons.children.length > count) {
+            buttons.lastElementChild.remove();
+
+            tabs.lastElementChild.remove();
+          }
+
+          while (buttons.children.length < count) {
+            const number = buttons.children.length + 1;
+
+            const button = document.createElement("span");
+
+            button.textContent = `tab number ${number}`;
+
+            buttons.append(button);
+
+            const tab = document.createElement("div");
+
+            tab.textContent = `content ${number}`;
+
+            tabs.append(tab);
+          }
+
+          output.textContent = String(count);
+        });
+      }
+
+      {
+        // colors demo: the controls build one stylesheet, it is applied (<style>) and shown (ace-editor)
+        const state = { page: undefined, all: {}, main: {}, nested: {} };
+
+        const defaults = { background: "#ffffff", lines: "#565656" };
+
+        const root = document.querySelector("#color-demo");
+
+        const buttons = root.querySelector(":scope > [data-buttons]");
+
+        const tabs = root.querySelector(":scope > [data-tabs]");
+
+        const editor = document.querySelector("#color-css");
+
+        const style = document.createElement("style");
+
+        document.head.append(style);
+
+        const rule = (selector, declarations) => {
+          const lines = declarations
+            .filter(([, value]) => value)
+            .map(([property, value]) => `  ${property}: ${value};`);
+
+          return lines.length ? `${selector} {\n${lines.join("\n")}\n}` : "";
+        };
+
+        const variables = (selector, colors = {}) =>
+          rule(selector, [
+            ["--vanilla-tabs-background-color", colors.background],
+            ["--vanilla-tabs-lines-color", colors.lines],
+          ]);
+
+        const render = () => {
+          const css = [
+            rule("body", [["background-color", state.page]]),
+            variables("[data-vanilla-tabs]", state.all),
+            variables("#color-demo", state.main),
+            ...Array.from(buttons.children, (_, i) => variables(`#color-demo-nested-${i + 1}`, state.nested[i + 1])),
+          ]
+            .filter(Boolean)
+            .join("\n\n");
+
+          style.textContent = css;
+
+          editor.value = css;
+        };
+
+        const el = (tag, props = {}, ...children) => {
+          const element = Object.assign(document.createElement(tag), props);
+
+          element.append(...children);
+
+          return element;
+        };
+
+        /**
+         * Two color inputs with "unset" buttons, working on given object of the state
+         */
+        const controls = (label, colors) => {
+          const row = el("p", {}, `${label}: `);
+
+          ["background", "lines"].forEach((name) => {
+            const input = el("input", { type: "color", value: defaults[name], ariaLabel: `${label} ${name}` });
+
+            input.addEventListener("input", () => {
+              colors[name] = input.value;
+
+              render();
+            });
+
+            const unset = el("button", { type: "button" }, `unset ${label} ${name}`);
+
+            unset.addEventListener("click", () => {
+              delete colors[name];
+
+              render();
+            });
+
+            row.append(el("label", {}, `${name} `, input), " ", unset, " ");
+          });
+
+          return row;
+        };
+
+        {
+          const input = el("input", { type: "color", value: "#ffffff", ariaLabel: "background of the page" });
+
+          const page = (value, shown) => {
+            state.page = value;
+
+            input.value = shown;
+
+            render();
+          };
+
+          input.addEventListener("input", () => page(input.value, input.value));
+
+          const reset = el("button", { type: "button" }, "reset background of the page");
+
+          reset.addEventListener("click", () => page(undefined, "#ffffff"));
+
+          const preset = el("button", { type: "button" }, "set antiquewhite");
+
+          preset.addEventListener("click", () => page("antiquewhite", "#faebd7"));
+
+          document
+            .querySelector("#color-controls")
+            .append(
+              el("p", {}, el("label", {}, "background of the page ", input), " ", reset, " ", preset),
+              controls("all tabs", state.all),
+              controls("these tabs", state.main),
+            );
+        }
+
+        const output = document.querySelector("#color-count-value");
+
+        function range(element, event, onLoad = true) {
+          function hc() {
+            event(parseInt(element.value, 10));
+          }
+
+          element.addEventListener("change", hc);
+
+          element.addEventListener("input", hc);
+
+          if (onLoad) {
+            hc();
+          }
+        }
+
+        range(document.querySelector("#color-count"), (count) => {
+          while (buttons.children.length > count) {
+            delete state.nested[buttons.children.length];
+
+            buttons.lastElementChild.remove();
+
+            tabs.lastElementChild.remove();
+          }
+
+          while (buttons.children.length < count) {
+            const number = buttons.children.length + 1;
+
+            state.nested[number] = {};
+
+            buttons.append(el("span", {}, `tab number ${number}`));
+
+            const nested = el("div", { id: `color-demo-nested-${number}` });
+
+            nested.setAttribute("data-vanilla-tabs", "");
+
+            nested.append(
+              el("div", {}, el("span", {}, "nested"), el("span", {}, "second")),
+              el("div", {}, el("div", {}, `nested tabs of tab ${number}`), el("div", {}, "second")),
+            );
+
+            nested.children[0].setAttribute("data-buttons", "");
+
+            nested.children[1].setAttribute("data-tabs", "");
+
+            tabs.append(
+              el(
+                "div",
+                {},
+                el("p", {}, `content ${number}`),
+                controls(`nested tabs of tab ${number}`, state.nested[number]),
+                nested,
+              ),
+            );
+          }
+
+          output.textContent = String(count);
+
+          render();
+        });
+      }
+
       document.addEventListener("vanilla-tabs:before-change", function (e) {
         if (e.detail.parent.id === "guard-demo" && document.querySelector("#guard").checked) {
           e.preventDefault();

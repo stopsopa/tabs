@@ -4,7 +4,7 @@
  *
  *   npm run e2e       (or: xx e2e)
  */
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { expectActive, parts, watchErrors } from "./helpers.ts";
 
@@ -401,16 +401,16 @@ test.describe("index.html - overflow arrows", () => {
     await expect(prev).toBeDisabled();
 
     // from code: the row is scrolled to show active button
-    await page.evaluate(() => window.vanillaTabs.activeByIndex(document.querySelector("#overflow-demo")!, 29));
+    await page.evaluate(() => window.vanillaTabs.activeByIndex(document.querySelector("#overflow-demo")!, 9));
 
-    await expectActive(root, 29);
+    await expectActive(root, 9);
 
-    await expect(buttons.nth(29)).toBeInViewport({ ratio: 0.98 });
+    await expect(buttons.nth(9)).toBeInViewport({ ratio: 0.98 });
 
     await expect(next).toBeDisabled();
 
     // keyboard: the row follows
-    await buttons.nth(29).focus();
+    await buttons.nth(9).focus();
 
     await page.keyboard.press("Home");
 
@@ -425,6 +425,71 @@ test.describe("index.html - overflow arrows", () => {
     await expect(root).not.toHaveAttribute("data-overflow", "");
 
     await expect(next).toBeHidden();
+  });
+
+  test("slider of the demo adds and removes tabs, arrows come and go", async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 700 });
+
+    await open(page);
+
+    const root = page.locator("#overflow-demo");
+
+    const { buttons, panels, next } = parts(root);
+
+    const range = page.locator("#overflow-count");
+
+    await expect(buttons).toHaveCount(10);
+
+    await expect(root).toHaveAttribute("data-overflow", "");
+
+    await range.fill("3");
+
+    await expect(buttons).toHaveCount(3);
+
+    await expect(panels).toHaveCount(3);
+
+    await expect(page.locator("#overflow-count-value")).toHaveText("3");
+
+    await expect(root).not.toHaveAttribute("data-overflow", "");
+
+    await expect(next).toBeHidden();
+
+    await range.fill("45");
+
+    await expect(buttons).toHaveCount(45);
+
+    await expect(root).toHaveAttribute("data-overflow", "");
+
+    await expect(next).toBeEnabled();
+
+    // tabs made by the slider are ordinary tabs
+    await buttons.nth(44).click();
+
+    await expectActive(root, 44);
+
+    await expect(panels.nth(44)).toHaveText("content 45");
+
+    // active tab removed: the first one takes over
+    await range.fill("2");
+
+    await expectActive(root, 0);
+
+    await expect(root).not.toHaveAttribute("data-overflow", "");
+
+    // down to nothing and back
+    await expect(range).toHaveAttribute("min", "0");
+
+    await range.fill("0");
+
+    await expect(buttons).toHaveCount(0);
+
+    await expect(panels).toHaveCount(0);
+
+    await range.fill("4");
+
+    await expect(buttons).toHaveCount(4);
+
+    await expectActive(root, 0);
   });
 
   test("removing buttons hides the arrows (watch mode)", async ({ page }) => {
@@ -455,26 +520,218 @@ test.describe("index.html - overflow arrows", () => {
 });
 
 test.describe("index.html - colors", () => {
-  test("attributes set css variables, also when changed later; panels are transparent by default", async ({ page }) => {
+  test("no instance has a color of its own after load", async ({ page }) => {
     await open(page);
 
-    const root = page.locator('[data-vanilla-tabs][data-lines-color="navy"]');
+    const found = await page.evaluate(() =>
+      Array.from(document.querySelectorAll<HTMLElement>("[data-vanilla-tabs]")).map((el) => {
+        const panel = getComputedStyle(el.querySelector(":scope > [data-tabs] > .active")!);
+
+        const button = getComputedStyle(el.querySelector(":scope > [data-buttons] > .active")!);
+
+        return [
+          el.style.getPropertyValue("--vanilla-tabs-background-color"),
+          el.style.getPropertyValue("--vanilla-tabs-lines-color"),
+          el.hasAttribute("data-background-color") || el.hasAttribute("data-lines-color"),
+          panel.backgroundColor,
+          button.backgroundColor,
+          panel.borderBottomColor,
+          button.color,
+        ].join("|");
+      }),
+    );
+
+    expect(found.length).toBeGreaterThan(10);
+
+    expect(Array.from(new Set(found))).toEqual([
+      "||false|rgba(0, 0, 0, 0)|rgba(0, 0, 0, 0)|rgb(86, 86, 86)|rgb(86, 86, 86)",
+    ]);
+  });
+
+  test("attributes set css variables, also when added, changed and removed later", async ({ page }) => {
+    await open(page);
+
+    const root = page.locator("#guard-demo");
 
     const panel = parts(root).panels.nth(0);
 
     const css = (property: string) => panel.evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), property);
 
-    expect(await css("background-color")).toBe("rgb(255, 255, 255)");
+    await root.evaluate((el) => {
+      el.setAttribute("data-background-color", "white");
 
-    expect(await css("border-bottom-color")).toBe("rgb(0, 0, 128)");
+      el.setAttribute("data-lines-color", "navy");
+    });
+
+    await expect.poll(() => css("background-color")).toBe("rgb(255, 255, 255)");
+
+    await expect.poll(() => css("border-bottom-color")).toBe("rgb(0, 0, 128)");
 
     await root.evaluate((el) => el.setAttribute("data-background-color", "rgb(1, 2, 3)"));
 
     await expect.poll(() => css("background-color")).toBe("rgb(1, 2, 3)");
 
-    const plain = parts(page.locator("#events-demo")).panels.nth(0);
+    await root.evaluate((el) => {
+      el.removeAttribute("data-background-color");
 
-    expect(await plain.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+      el.removeAttribute("data-lines-color");
+    });
+
+    await expect.poll(() => css("background-color")).toBe("rgba(0, 0, 0, 0)");
+
+    await expect.poll(() => css("border-bottom-color")).toBe("rgb(86, 86, 86)");
+  });
+});
+
+test.describe("index.html - colors demo", () => {
+  test("page, all tabs, these tabs, nested tabs: independent, the editor on the right always has the css", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1200, height: 800 });
+
+    await open(page);
+
+    const section = page.locator("#colors");
+
+    const tabs = page.locator("#color-demo");
+
+    const nested = page.locator("#color-demo-nested-1");
+
+    const other = page.locator("#events-demo");
+
+    const editor = page.locator("#color-css");
+
+    const css = () => editor.evaluate((el) => String((el as HTMLElement & { value?: string }).value ?? "").trim());
+
+    const colors = (root: Locator) =>
+      parts(root)
+        .panels.nth(0)
+        .evaluate((el) => {
+          const style = getComputedStyle(el);
+
+          return `${style.backgroundColor} ${style.borderBottomColor}`;
+        });
+
+    const body = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+
+    const none = "rgba(0, 0, 0, 0) rgb(86, 86, 86)";
+
+    const pick = (name: string, value: string) => section.getByLabel(name, { exact: true }).fill(value);
+
+    const press = (name: string) => section.getByRole("button", { name, exact: true }).click();
+
+    // flexbox: the tabs take most of the space on the left, the editor is on the right
+    const left = (await page.locator("#color-left").boundingBox())!;
+
+    const right = (await section.locator(".live > aside").boundingBox())!;
+
+    expect(left.x + left.width).toBeLessThanOrEqual(right.x);
+
+    expect(left.width).toBeGreaterThan(right.width * 1.5);
+
+    // nothing is set at the start, also the page has no background of its own
+    await expect(parts(tabs).buttons).toHaveCount(10);
+
+    expect(await body()).toBe("rgba(0, 0, 0, 0)");
+
+    await expect.poll(css).toBe("");
+
+    for (const root of [tabs, nested, other]) {
+      expect(await colors(root)).toBe(none);
+    }
+
+    await press("set antiquewhite");
+
+    await expect.poll(css).toBe("body {\n  background-color: antiquewhite;\n}");
+
+    await expect.poll(body).toBe("rgb(250, 235, 215)");
+
+    await pick("background of the page", "#0a141e");
+
+    await expect.poll(body).toBe("rgb(10, 20, 30)");
+
+    expect(await colors(tabs)).toBe(none);
+
+    await pick("all tabs background", "#ff0000");
+
+    await pick("these tabs lines", "#0000ff");
+
+    await pick("nested tabs of tab 1 background", "#00ff00");
+
+    await pick("nested tabs of tab 1 lines", "#ffff00");
+
+    await expect
+      .poll(css)
+      .toBe(
+        [
+          "body {\n  background-color: #0a141e;\n}",
+          "[data-vanilla-tabs] {\n  --vanilla-tabs-background-color: #ff0000;\n}",
+          "#color-demo {\n  --vanilla-tabs-lines-color: #0000ff;\n}",
+          "#color-demo-nested-1 {\n  --vanilla-tabs-background-color: #00ff00;\n  --vanilla-tabs-lines-color: #ffff00;\n}",
+        ].join("\n\n"),
+      );
+
+    // ... and the css is what the page really uses
+    await expect.poll(() => colors(other)).toBe("rgb(255, 0, 0) rgb(86, 86, 86)");
+
+    expect(await colors(tabs)).toBe("rgb(255, 0, 0) rgb(0, 0, 255)");
+
+    expect(await colors(nested)).toBe("rgb(0, 255, 0) rgb(255, 255, 0)");
+
+    // reset one by one: the css shrinks the same way
+    await press("unset nested tabs of tab 1 lines");
+
+    await press("unset all tabs background");
+
+    await expect
+      .poll(css)
+      .toBe(
+        [
+          "body {\n  background-color: #0a141e;\n}",
+          "#color-demo {\n  --vanilla-tabs-lines-color: #0000ff;\n}",
+          "#color-demo-nested-1 {\n  --vanilla-tabs-background-color: #00ff00;\n}",
+        ].join("\n\n"),
+      );
+
+    await expect.poll(() => colors(other)).toBe(none);
+
+    // nested tabs without own lines color follow the tabs they are in
+    expect(await colors(nested)).toBe("rgb(0, 255, 0) rgb(0, 0, 255)");
+
+    await press("reset background of the page");
+
+    await press("unset these tabs lines");
+
+    await expect.poll(css).toBe("#color-demo-nested-1 {\n  --vanilla-tabs-background-color: #00ff00;\n}");
+
+    await expect.poll(body).toBe("rgba(0, 0, 0, 0)");
+
+    // the slider: tabs made by it work, a removed tab takes its rule away
+    await page.locator("#color-count").fill("25");
+
+    await expect(parts(tabs).buttons).toHaveCount(25);
+
+    await expect(tabs).toHaveAttribute("data-overflow", "");
+
+    await parts(tabs).buttons.nth(1).click();
+
+    await expectActive(tabs, 1);
+
+    await expectActive(page.locator("#color-demo-nested-2"), 0);
+
+    await page.locator("#color-count").fill("0");
+
+    await expect(parts(tabs).buttons).toHaveCount(0);
+
+    await expect.poll(css).toBe("");
+
+    await page.locator("#color-count").fill("3");
+
+    await expectActive(tabs, 0);
+
+    for (const root of [tabs, nested, other]) {
+      expect(await colors(root)).toBe(none);
+    }
   });
 });
 

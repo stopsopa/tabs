@@ -133,10 +133,12 @@ The classic script can be loaded anywhere, also in `<head>`.
 
 ### 3. Colors
 
-Tabs are transparent by default. Background and lines color are css variables:
+Tabs have no color of their own: by default they are transparent and show what is behind them. Two css variables change
+that. `--vanilla-tabs-background-color` colors the active button together with its panel (always one surface),
+`--vanilla-tabs-lines-color` (default `#565656`) borders, text of the buttons and arrows.
 
 ```html
-<!-- all instances -->
+<!-- all instances, once -->
 <style>
   [data-vanilla-tabs] {
     --vanilla-tabs-background-color: white;
@@ -144,7 +146,7 @@ Tabs are transparent by default. Background and lines color are css variables:
   }
 </style>
 
-<!-- single instance via style -->
+<!-- single instance via style - wins over the global one -->
 <div data-vanilla-tabs style="--vanilla-tabs-background-color: white">...</div>
 
 <!-- single instance via attributes (applied by js) -->

@@ -85,8 +85,8 @@ Tests: "accessibility" and "bind() - keyboard" in `test/vanilla.test.ts`, "keybo
 | `test/generated.test.ts` | -      | 8 - the generated classic script: query string, body class, `<head>` |
 | `test/react.test.tsx`    | 25     | 39                                                                   |
 | `test/demo.test.tsx`     | -      | 5 - examples of the React demo render and survive clicking           |
-| `e2e/vanilla.spec.ts`    | -      | 17 - mouse, keyboard, api, overflow, colors, three ways of loading   |
-| `e2e/react.spec.ts`      | -      | 12 - every example of the React demo                                 |
+| `e2e/vanilla.spec.ts`    | -      | 21 - mouse, keyboard, api, overflow, colors, three ways of loading   |
+| `e2e/react.spec.ts`      | -      | 13 - every example of the React demo                                 |
 
 ## 8. Deliberately left as it is
 

@@ -28,7 +28,8 @@ test.afterEach(() => {
 function example(page: Page, title: string) {
   const section = page.locator("#root section").filter({ has: page.getByRole("heading", { name: title }) });
 
-  const wrapper = section.locator(":scope > [data-vanilla-tabs]");
+  // direct child of the section, or of the flex row when the example has an editor next to it
+  const wrapper = section.locator(":scope > [data-vanilla-tabs], :scope > .live > [data-vanilla-tabs]");
 
   const result = parts(wrapper).panels.nth(0);
 
@@ -243,51 +244,204 @@ test.describe("Dynamic", () => {
 
     const { buttons, panels } = parts(tabs);
 
-    await expect(buttons).toHaveCount(3);
+    await expect(buttons).toHaveCount(10);
 
     await result.getByRole("button", { name: "add tab", exact: true }).click();
 
-    await expect(buttons).toHaveCount(4);
+    await expect(buttons).toHaveCount(11);
 
-    await expectActive(tabs, 3);
+    await expect(result.getByRole("slider")).toHaveValue("11");
 
-    const nested = panels.nth(3).locator("[data-vanilla-tabs]");
+    await expectActive(tabs, 10);
+
+    const nested = panels.nth(10).locator("[data-vanilla-tabs]");
 
     await parts(nested).buttons.nth(1).click();
 
     await expectActive(nested, 1);
 
-    await expectActive(tabs, 3);
+    await expectActive(tabs, 10);
 
     await buttons.nth(0).click();
 
-    await buttons.nth(3).click();
+    await buttons.nth(10).click();
 
     await expectActive(nested, 1);
 
-    await panels.nth(3).getByRole("button", { name: "remove this tab" }).click();
+    await panels.nth(10).getByRole("button", { name: "remove this tab" }).click();
 
-    await expect(buttons).toHaveCount(3);
+    await expect(buttons).toHaveCount(10);
 
-    await expectActive(tabs, 2);
+    await expectActive(tabs, 9);
 
-    await expect(buttons).toHaveText(["tab number 1", "tab number 2", "tab number 3"]);
+    await expect(buttons.nth(9)).toHaveText("tab number 10");
   });
 
-  test("overflow arrows appear when tabs don't fit and scroll the row", async ({ page }) => {
+  test("colors: page, all tabs, these tabs, nested tabs - the editor on the right always has the css", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1200, height: 800 });
+
+    const { section, wrapper, result, tabs } = example(page, "Dynamic");
+
+    const editor = section.locator(".live > aside ace-editor");
+
+    const css = () => editor.evaluate((el) => String((el as HTMLElement & { value?: string }).value ?? "").trim());
+
+    const colors = (root: Locator) =>
+      parts(root)
+        .panels.nth(0)
+        .evaluate((el) => {
+          const style = getComputedStyle(el);
+
+          return `${style.backgroundColor} ${style.borderBottomColor}`;
+        });
+
+    const body = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+
+    const nested = tabs.locator("#dynamic-nested-1");
+
+    const other = example(page, "Basic").tabs;
+
+    const none = "rgba(0, 0, 0, 0) rgb(86, 86, 86)";
+
+    const pick = (name: string, value: string) => result.getByLabel(name, { exact: true }).fill(value);
+
+    const unset = (name: string) => result.getByRole("button", { name, exact: true }).click();
+
+    // flexbox: the tabs take most of the space on the left, the editor is on the right
+    const left = (await wrapper.boundingBox())!;
+
+    const right = (await section.locator(".live > aside").boundingBox())!;
+
+    expect(left.x + left.width).toBeLessThanOrEqual(right.x);
+
+    expect(left.width).toBeGreaterThan(right.width * 1.5);
+
+    // nothing is set at the start
+    const initial = await body();
+
+    // the page has no background of its own
+    expect(initial).toBe("rgba(0, 0, 0, 0)");
+
+    await expect.poll(css).toBe("");
+
+    for (const root of [wrapper, tabs, nested, other]) {
+      expect(await colors(root)).toBe(none);
+    }
+
+    await pick("background of the page", "#0a141e");
+
+    await expect.poll(css).toBe("body {\n  background-color: #0a141e;\n}");
+
+    await expect.poll(body).toBe("rgb(10, 20, 30)");
+
+    expect(await colors(tabs)).toBe(none);
+
+    await pick("all tabs background", "#ff0000");
+
+    await pick("these tabs lines", "#0000ff");
+
+    await pick("nested tabs of tab 1 background", "#00ff00");
+
+    await pick("nested tabs of tab 1 lines", "#ffff00");
+
+    await expect
+      .poll(css)
+      .toBe(
+        [
+          "body {\n  background-color: #0a141e;\n}",
+          "[data-vanilla-tabs] {\n  --vanilla-tabs-background-color: #ff0000;\n}",
+          "#dynamic {\n  --vanilla-tabs-lines-color: #0000ff;\n}",
+          "#dynamic-nested-1 {\n  --vanilla-tabs-background-color: #00ff00;\n  --vanilla-tabs-lines-color: #ffff00;\n}",
+        ].join("\n\n"),
+      );
+
+    // ... and the css is what the page really uses
+    await expect.poll(() => colors(other)).toBe("rgb(255, 0, 0) rgb(86, 86, 86)");
+
+    expect(await colors(wrapper)).toBe("rgb(255, 0, 0) rgb(86, 86, 86)");
+
+    expect(await colors(tabs)).toBe("rgb(255, 0, 0) rgb(0, 0, 255)");
+
+    expect(await colors(nested)).toBe("rgb(0, 255, 0) rgb(255, 255, 0)");
+
+    // reset one by one: the css shrinks the same way
+    await unset("unset nested tabs of tab 1 lines");
+
+    await unset("unset all tabs background");
+
+    await expect
+      .poll(css)
+      .toBe(
+        [
+          "body {\n  background-color: #0a141e;\n}",
+          "#dynamic {\n  --vanilla-tabs-lines-color: #0000ff;\n}",
+          "#dynamic-nested-1 {\n  --vanilla-tabs-background-color: #00ff00;\n}",
+        ].join("\n\n"),
+      );
+
+    await expect.poll(() => colors(other)).toBe(none);
+
+    // nested tabs without own lines color follow the tabs they are in
+    expect(await colors(nested)).toBe("rgb(0, 255, 0) rgb(0, 0, 255)");
+
+    await unset("reset background of the page");
+
+    await unset("unset these tabs lines");
+
+    // preset of the page background
+    await result.getByRole("button", { name: "set antiquewhite" }).click();
+
+    await expect.poll(css).toContain("body {\n  background-color: antiquewhite;\n}");
+
+    await expect.poll(body).toBe("rgb(250, 235, 215)");
+
+    await expect(result.getByLabel("background of the page")).toHaveValue("#faebd7");
+
+    await unset("reset background of the page");
+
+    await expect.poll(css).toBe("#dynamic-nested-1 {\n  --vanilla-tabs-background-color: #00ff00;\n}");
+
+    await expect.poll(body).toBe(initial);
+
+    await unset("unset nested tabs of tab 1 background");
+
+    await expect.poll(css).toBe("");
+
+    for (const root of [wrapper, tabs, nested, other]) {
+      expect(await colors(root)).toBe(none);
+    }
+  });
+
+  test("slider sets the number of tabs live: arrows come and go, 0 and 100 work", async ({ page }) => {
     await page.setViewportSize({ width: 800, height: 700 });
 
     const { result, tabs } = example(page, "Dynamic");
 
-    const { buttons, prev, next } = parts(tabs);
+    const { buttons, panels, prev, next } = parts(tabs);
 
-    expect(await overflowing(tabs)).toBe(false);
+    const range = result.getByRole("slider");
+
+    await expect(range).toHaveValue("10");
+
+    await expect(range).toHaveAttribute("min", "0");
+
+    await expect(range).toHaveAttribute("max", "100");
+
+    await range.fill("3");
+
+    await expect(buttons).toHaveCount(3);
+
+    await expect(result.locator("output")).toHaveText("3");
+
+    await expect.poll(() => overflowing(tabs)).toBe(false);
 
     await expect(next).toBeHidden();
 
-    await result.getByRole("button", { name: "add 10 tabs" }).click();
+    await range.fill("25");
 
-    await expect(buttons).toHaveCount(13);
+    await expect(buttons).toHaveCount(25);
 
     await expect.poll(() => overflowing(tabs)).toBe(true);
 
@@ -304,16 +458,28 @@ test.describe("Dynamic", () => {
     // new tab is opened by the state: the row scrolls to it
     await result.getByRole("button", { name: "add tab", exact: true }).click();
 
-    await expectActive(tabs, 13);
+    await expectActive(tabs, 25);
 
-    await expect(buttons.nth(13)).toBeInViewport({ ratio: 0.98 });
+    await expect(buttons.nth(25)).toBeInViewport({ ratio: 0.98 });
 
-    // colors from props
-    expect(
-      await parts(tabs)
-        .panels.nth(13)
-        .evaluate((el) => getComputedStyle(el).backgroundColor),
-    ).toBe("rgb(255, 255, 255)");
+    // active tab removed by the slider: the last remaining one is open
+    await range.fill("2");
+
+    await expectActive(tabs, 1);
+
+    await range.fill("0");
+
+    await expect(buttons).toHaveCount(0);
+
+    await expect(panels).toHaveCount(0);
+
+    await range.fill("100");
+
+    await expect(buttons).toHaveCount(100);
+
+    await expectActive(tabs, 0);
+
+    await expect(result.getByRole("button", { name: "add tab", exact: true })).toBeDisabled();
   });
 });
 

@@ -4,7 +4,7 @@
  * Bundled (together with react) by transpile.sh to demo/react/main.js, which is generated and not stored in git.
  * Every example is one file in demo/react/examples/ - the page shows its result and (fetched at runtime) its source.
  */
-import { useEffect, useState, type ComponentType, type HTMLAttributes } from "react";
+import { useEffect, useRef, useState, type ComponentType, type HTMLAttributes, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { Tabs, Tab } from "../../skills/vanilla-tabs/Tabs.tsx";
@@ -19,17 +19,23 @@ import Dynamic from "./examples/Dynamic.tsx";
 declare module "react" {
   namespace JSX {
     interface IntrinsicElements {
-      "ace-editor": HTMLAttributes<HTMLElement> & { lang?: string; value?: string; readonly?: boolean };
+      "ace-editor": HTMLAttributes<HTMLElement> & {
+        lang?: string;
+        value?: string;
+        readonly?: boolean;
+        "min-height-lines"?: number;
+      };
     }
   }
 }
 
-const examples: { file: string; title: string; Component: ComponentType }[] = [
+// css: the example renders <style data-live-css> - the page shows its content next to the example
+const examples: { file: string; title: string; Component: ComponentType; css?: boolean }[] = [
   { file: "Basic.tsx", title: "Basic (uncontrolled) + onChange", Component: Basic },
   { file: "Controlled.tsx", title: "Controlled - active tab in your state", Component: Controlled },
   { file: "OnShow.tsx", title: "onShow - run javascript when a tab becomes visible", Component: OnShow },
   { file: "Lazy.tsx", title: "lazy, unmountOnHide - render content only when it is needed", Component: Lazy },
-  { file: "Dynamic.tsx", title: "Dynamic list, overflow arrows, colors, nested tabs", Component: Dynamic },
+  { file: "Dynamic.tsx", title: "Dynamic list, overflow arrows, colors, nested tabs", Component: Dynamic, css: true },
 ];
 
 function Source({ file }: { file: string }) {
@@ -56,13 +62,46 @@ function Source({ file }: { file: string }) {
   return <ace-editor lang="tsx" readonly value={source} />;
 }
 
+/**
+ * The example on the left, on the right always the current content of its <style data-live-css>
+ * (empty until something is set in the example)
+ */
+function LiveCss({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  const [css, setCss] = useState("");
+
+  useEffect(() => {
+    const container = ref.current!;
+
+    const read = () => setCss(container.querySelector("style[data-live-css]")?.textContent ?? "");
+
+    const observer = new MutationObserver(read);
+
+    observer.observe(container, { subtree: true, childList: true, characterData: true });
+
+    read();
+
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div className="live" ref={ref}>
+      {children}
+      <aside>
+        <p>css of the colors set on the left:</p>
+        <ace-editor lang="css" readonly value={css} min-height-lines={12} />
+      </aside>
+    </div>
+  );
+}
+
 function App() {
   return (
     <>
-      {examples.map(({ file, title, Component }) => (
-        <section key={file} className="spacer">
-          <h3>{title}</h3>
-          <Tabs backgroundColor="#fdf6ec">
+      {examples.map(({ file, title, Component, css }) => {
+        const tabs = (
+          <Tabs>
             <Tab label="result">
               <Component />
             </Tab>
@@ -70,8 +109,15 @@ function App() {
               <Source file={file} />
             </Tab>
           </Tabs>
-        </section>
-      ))}
+        );
+
+        return (
+          <section key={file} className="spacer">
+            <h3>{title}</h3>
+            {css ? <LiveCss>{tabs}</LiveCss> : tabs}
+          </section>
+        );
+      })}
     </>
   );
 }
